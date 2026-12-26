@@ -1,0 +1,49 @@
+services:
+
+  frontend:
+    build: ./frontend
+    container_name: student-web
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - school-network
+
+  backend:
+    build: ./backend
+    container_name: student-api
+    environment:
+      DB_HOST: db
+      DB_NAME: schooldb
+      DB_USER: schooluser
+      DB_PASSWORD: schoolpass
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - school-network
+
+  db:
+    image: postgres:16-alpine
+    container_name: student-db
+    environment:
+      POSTGRES_DB: schooldb
+      POSTGRES_USER: schooluser
+      POSTGRES_PASSWORD: schoolpass
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U schooluser -d schooldb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - school-network
+
+volumes:
+  postgres-data:
+
+networks:
+  school-network:
+    driver: bridge

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Admission Management</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px;
+        }
+        .container {
+            max-width: 950px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+        h1 { color: #1e40af; }
+        input, button {
+            padding: 11px;
+            margin: 6px 3px;
+        }
+        input { border: 1px solid #ccc; }
+        button {
+            background: #2563eb;
+            color: white;
+            border: 0;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th { background: #dbeafe; }
+        .delete { background: #dc2626; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Student Admission Management</h1>
+
+    <h3>Add Student</h3>
+
+    <form id="studentForm">
+        <input id="name" placeholder="Student Name" required>
+        <input id="className" placeholder="Class" required>
+        <input id="admissionDate" type="date" required>
+        <button type="submit">Save Student</button>
+    </form>
+
+    <h3>Student Admission Records</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Class</th>
+                <th>Admission Date</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="studentList"></tbody>
+    </table>
+</div>
+
+<script>
+const API = "/api/students";
+
+async function loadStudents() {
+    const response = await fetch(API);
+    const students = await response.json();
+
+    const list = document.getElementById("studentList");
+    list.innerHTML = "";
+
+    students.forEach(student => {
+        const row = document.createElement("tr");
+
+        [
+            student.id,
+            student.name,
+            student.class_name,
+            student.admission_date
+        ].forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        const action = document.createElement("td");
+        const button = document.createElement("button");
+
+        button.textContent = "Delete";
+        button.className = "delete";
+        button.onclick = () => deleteStudent(student.id);
+
+        action.appendChild(button);
+        row.appendChild(action);
+        list.appendChild(row);
+    });
+}
+
+document.getElementById("studentForm")
+.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const student = {
+        name: document.getElementById("name").value,
+        class_name: document.getElementById("className").value,
+        admission_date: document.getElementById("admissionDate").value
+    };
+
+    const response = await fetch(API, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(student)
+    });
+
+    if (response.ok) {
+        alert("Student saved successfully!");
+        this.reset();
+        loadStudents();
+    } else {
+        alert("Unable to save student.");
+    }
+});
+
+async function deleteStudent(id) {
+    if (!confirm("Delete this student?")) return;
+
+    const response = await fetch(`${API}/${id}`, {
+        method: "DELETE"
+    });
+
+    if (response.ok) loadStudents();
+    else alert("Unable to delete student.");
+}
+
+loadStudents();
+</script>
+</body>
+</html>
